@@ -120,7 +120,7 @@ export function AdminDashboard() {
     try {
       // Remove nested instalment-payment documents before their parent plans.
       for (const plan of plans) {
-        const payments = await getDocs(collection(db, \`paySmallSmallPlans/\${plan.id}/payments\`));
+        const payments = await getDocs(collection(db, `paySmallSmallPlans/${plan.id}/payments`));
         await Promise.all(payments.docs.map((payment) => deleteDoc(payment.ref)));
       }
       const clearCollection = async (name: 'orders' | 'paySmallSmallPlans' | 'transactions') => {

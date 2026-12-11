@@ -1,4 +1,4 @@
-import { verifyFirebaseIdToken } from '../../lib/firebaseToken';
+import { verifyIdToken } from '../../lib/firebaseAdmin.js';
 import { initializeApp, getApps } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { putR2Object } from '../../lib/r2';
@@ -22,8 +22,8 @@ export default async function handler(req:Req,res:Res){
  try{
   const header=typeof req.headers.authorization==='string'?req.headers.authorization:'';
   if(!header.startsWith('Bearer '))return res.status(401).json({error:'Admin sign-in required.'});
-  const user=await verifyFirebaseIdToken(header.slice(7).trim());
-  if(user.email!==ADMIN_EMAIL)return res.status(403).json({error:'Administrator privileges required.'});
+  const user=await verifyIdToken(header.slice(7).trim());
+  if(String(user.email||'').toLowerCase()!==ADMIN_EMAIL)return res.status(403).json({error:'Administrator privileges required.'});
   const {phase,cursor=0,imageMap={}}=req.body||{};
   if(phase==='images'){
    const account=process.env.R2_ACCOUNT_ID,access=process.env.R2_ACCESS_KEY_ID,secret=process.env.R2_SECRET_ACCESS_KEY,pub=process.env.R2_PUBLIC_URL||process.env.R2_PUBLIC_BASE_URL;

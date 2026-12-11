@@ -52,7 +52,8 @@ export default async function handler(req:Req,res:Res) {
     if(!key)return res.status(503).json({status:'awaiting_credentials',error:'CREDIBLY_API_KEY is not configured.'});
     const base=new URL(process.env.CREDIBLY_BASE_URL||'https://api.credably.ng');
     if(base.protocol!=='https:'||base.hostname!=='api.credably.ng')return res.status(503).json({error:'CREDIBLY_BASE_URL must be https://api.credably.ng/v1'});
-    const {applicationNumber,customerName,customerEmail,customerPhone,items}=req.body||{};\n    const normalizedPhone=normalizeNigerianPhone(String(customerPhone||''));
+    const {applicationNumber,customerName,customerEmail,customerPhone,items}=req.body||{};
+    const normalizedPhone=normalizeNigerianPhone(String(customerPhone||''));
     if(!customerName||!customerEmail||!normalizedPhone||!Array.isArray(items)||items.length!==1)
       return res.status(400).json({error:'Credably financing currently requires one product per application and complete customer contact details.'});
     const item=items[0];

@@ -22,6 +22,15 @@ function findArray(value:any):any[] {
   return [];
 }
 function idem(uid:string, ref:string, action:string) { return crypto.createHash('sha256').update('thermocool:'+uid+':'+ref+':'+action).digest('hex'); }
+function normalizeNigerianPhone(value:string):string {
+  const raw=String(value||'').trim();
+  const digits=raw.replace(/[^0-9]/g,'');
+  if(raw.startsWith('+')) return '+'+digits;
+  if(digits.startsWith('234') && digits.length===13) return '+'+digits;
+  if(digits.startsWith('0') && digits.length===11) return '+234'+digits.slice(1);
+  if(digits.length===10) return '+234'+digits;
+  return raw;
+}
 async function api(path:string,key:string,origin:string,body?:Record<string,unknown>,idempotencyKey?:string) {
   const response=await fetch(new URL('/v1'+path,origin),{
     method:body?'POST':'GET',
@@ -43,8 +52,8 @@ export default async function handler(req:Req,res:Res) {
     if(!key)return res.status(503).json({status:'awaiting_credentials',error:'CREDIBLY_API_KEY is not configured.'});
     const base=new URL(process.env.CREDIBLY_BASE_URL||'https://api.credably.ng');
     if(base.protocol!=='https:'||base.hostname!=='api.credably.ng')return res.status(503).json({error:'CREDIBLY_BASE_URL must be https://api.credably.ng/v1'});
-    const {applicationNumber,customerName,customerEmail,customerPhone,items}=req.body||{};
-    if(!customerName||!customerEmail||!customerPhone||!Array.isArray(items)||items.length!==1)
+    const {applicationNumber,customerName,customerEmail,customerPhone,items}=req.body||{};\n    const normalizedPhone=normalizeNigerianPhone(String(customerPhone||''));
+    if(!customerName||!customerEmail||!normalizedPhone||!Array.isArray(items)||items.length!==1)
       return res.status(400).json({error:'Credably financing currently requires one product per application and complete customer contact details.'});
     const item=items[0];
     if(!item.productId||!item.name||Number(item.quantity||1)!==1||!Number.isFinite(Number(item.unitPriceNgn))||Number(item.unitPriceNgn)<=0)
@@ -77,7 +86,7 @@ export default async function handler(req:Req,res:Res) {
     let createdCustomer=false;
     if(!customerId){
       const parts=String(customerName).trim().split(/\s+/);
-      const customer=await api('/customers',key,origin,{firstName:parts.shift()||String(customerName),lastName:parts.join(' ')||String(customerName),email:String(customerEmail),phone:String(customerPhone)},idem(user.uid,ref,'customer-create'));
+      const customer=await api('/customers',key,origin,{firstName:parts.shift()||String(customerName),lastName:parts.join(' ')||(parts[0]||String(customerName).trim()),email:String(customerEmail),phone:normalizedPhone},idem(user.uid,ref,'customer-create'));
       customerId=findString(customer,['customerId','id']); ready=findBool(customer,['readyToApply','canApply'])??false; createdCustomer=true;
     }
     if(!customerId)throw new Error('Credably did not return a customer ID.');

@@ -109,42 +109,6 @@ export function AdminDashboard() {
     return { revenue, pendingOrders, outOfStock, pssOutstanding, credablyCount };
   }, [orders, products, plans, transactions]);
 
-  const handleClearTestRecords = async () => {
-    const total = orders.length + plans.length + transactions.length;
-    if (!total) {
-      showToast('There are no order or payment records to clear.');
-      return;
-    }
-    if (!window.confirm('Permanently delete ALL orders, PaySmallSmall plans and payment records? Products, stock, categories and customer accounts will NOT be touched.')) return;
-    setLoading(true);
-    try {
-      // Remove nested instalment-payment documents before their parent plans.
-      for (const plan of plans) {
-        const payments = await getDocs(collection(db, \`paySmallSmallPlans/\${plan.id}/payments\`));
-        await Promise.all(payments.docs.map((payment) => deleteDoc(payment.ref)));
-      }
-      const clearCollection = async (name: 'orders' | 'paySmallSmallPlans' | 'transactions') => {
-        while (true) {
-          const snapshot = await getDocs(query(collection(db, name), limit(400)));
-          if (snapshot.empty) break;
-          await Promise.all(snapshot.docs.map((entry) => deleteDoc(entry.ref)));
-        }
-      };
-      await clearCollection('transactions');
-      await clearCollection('paySmallSmallPlans');
-      await clearCollection('orders');
-      setOrders([]);
-      setPlans([]);
-      setTransactions([]);
-      await loadAdminData();
-      showToast('All test orders, PaySmallSmall plans and payment records have been cleared. Products were preserved.');
-    } catch (err) {
-      handleFirestoreError(err, OperationType.DELETE, 'orders/paySmallSmallPlans/transactions');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingProduct) return;
@@ -383,14 +347,6 @@ export function AdminDashboard() {
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={handleClearTestRecords}
-            className="inline-flex items-center gap-1.5 px-4 py-2 border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold rounded-lg hover:bg-rose-100"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            <span>Clear Test Orders & Payments</span>
-          </button>
           <button
             type="button"
             onClick={handleDownloadBackup}

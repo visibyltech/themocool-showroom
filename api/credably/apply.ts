@@ -111,6 +111,15 @@ export default async function handler(req:Req,res:Res) {
     return res.status(200).json({status:'submitted',reference:installmentId,checkoutUrl:checkoutUrl.toString(),providerMessage:'Continue securely with Credably to complete your application.'});
   } catch(e:any) {
     console.error('Credably application error:',e);
+    // Credably may validate dateOfBirth at application OR confirmation time.
+    // Never invent or collect a customer's DOB here; route them to Credably's secure profile.
+    if (/dateOfBirth/i.test(String(e?.message || ''))) {
+      return res.status(200).json({
+        status:'awaiting_credentials',
+        checkoutUrl:'https://customer.credably.ng',
+        providerMessage:'Credably needs you to complete your date of birth in your secure Credably profile before financing can continue. No date of birth is stored by this showroom.'
+      });
+    }
     return res.status(Number(e?.status)||502).json({error:e instanceof Error?e.message:'Credably application failed.'});
   }
 }

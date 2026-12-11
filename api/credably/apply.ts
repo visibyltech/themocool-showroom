@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { verifyIdToken } from '../../lib/firebaseAdmin';
+import { verifyIdToken } from '../../lib/firebaseAdmin.js';
 
 type Req = import('node:http').IncomingMessage & { body?: any };
 interface Res { setHeader(name:string,value:string):this; status(code:number):this; json(body:unknown):this; }

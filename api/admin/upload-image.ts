@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import path from 'node:path';
-import { verifyIdToken, requireAdmin } from '../../lib/firebaseAdmin';
-import { putR2Object } from '../../lib/r2';
+import { verifyIdToken, requireAdmin } from '../../lib/firebaseAdmin.js';
+import { putR2Object } from '../../lib/r2.js';
 
 type Req = import('node:http').IncomingMessage;
 interface Res { setHeader(name:string,value:string):this; status(code:number):this; json(body:unknown):this; }

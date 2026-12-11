@@ -26,7 +26,6 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
-  writeBatch,
 } from 'firebase/firestore';
 import { useAuth } from '../context/AuthContext';
 import { useStore } from '../context/StoreContext';
@@ -58,9 +57,6 @@ export function AdminDashboard() {
   // Products search & editor
   const [prodSearch, setProdSearch] = useState('');
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
-  const [bulkJson, setBulkJson] = useState('');
-  const [syncingCatalog, setSyncingCatalog] = useState(false);
-  const [catalogMigrationProgress, setCatalogMigrationProgress] = useState('');
 
   // Order filter
   const [orderFilter, setOrderFilter] = useState<string>('all');
@@ -112,53 +108,6 @@ export function AdminDashboard() {
     const credablyCount = transactions.filter((t) => t.gateway === 'credably').length;
     return { revenue, pendingOrders, outOfStock, pssOutstanding, credablyCount };
   }, [orders, products, plans, transactions]);
-
-  const handleSyncMigratedProductsToFirestore = async () => {
-    setSyncingCatalog(true);
-    setCatalogMigrationProgress('Preparing 176 product images...');
-    try {
-      const token = await getIdToken();
-      if (!token) throw new Error('Your admin session has expired. Please sign in again.');
-      let cursor = 0;
-      let imageMap: Record<string, string> = {};
-      let done = false;
-      while (!done) {
-        const response = await fetch('/api/admin/migrate-catalog', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-          body: JSON.stringify({ phase: 'images', cursor }),
-        });
-        const raw = await response.text();
-        let result: any = {};
-        try { result = raw ? JSON.parse(raw) : {}; } catch { result.error = raw.replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, 220); }
-        if (!response.ok) throw new Error(result.error || 'Image migration failed (HTTP ' + response.status + ').');
-        imageMap = { ...imageMap, ...(result.mapping || {}) };
-        cursor = Number(result.nextCursor || cursor);
-        done = Boolean(result.done);
-        setCatalogMigrationProgress('Uploaded ' + Object.keys(imageMap).length + ' of ' + (result.total || 176) + ' product images to Cloudflare R2...');
-      }
-      setCatalogMigrationProgress('Saving 111 products and 13 categories to Firestore...');
-      const response = await fetch('/api/admin/migrate-catalog', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-        body: JSON.stringify({ phase: 'finalize', imageMap }),
-      });
-      const raw = await response.text();
-      let result: any = {};
-      try { result = raw ? JSON.parse(raw) : {}; } catch { result.error = raw.replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, 220); }
-      if (!response.ok) throw new Error(result.error || 'Firestore migration failed (HTTP ' + response.status + ').');
-      await reloadCatalog();
-      setCatalogMigrationProgress('');
-      showToast('Migration complete: ' + result.products + ' products, ' + result.categories + ' categories and ' + result.images + ' images.');
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Product migration failed.';
-      setCatalogMigrationProgress('');
-      showToast(message);
-      console.error('Catalog migration error:', err);
-    } finally {
-      setSyncingCatalog(false);
-    }
-  };
 
   const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -259,44 +208,6 @@ export function AdminDashboard() {
       showToast(`${uploaded.length} product image${uploaded.length === 1 ? '' : 's'} uploaded to Cloudflare.`);
     } catch (err: unknown) {
       showToast(err instanceof Error ? err.message : 'Image upload error');
-    }
-  };
-
-    const handleBulkImport = async () => {
-    try {
-      const parsed = JSON.parse(bulkJson);
-      if (!Array.isArray(parsed)) throw new Error('Bulk JSON must be an array of products.');
-      const batch = writeBatch(db);
-      for (const item of parsed.slice(0, 50)) {
-        const id = String(item.id || `imp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
-        batch.set(doc(db, 'products', id), {
-          id,
-          name: String(item.name || 'Imported Product'),
-          slug: String(item.slug || id),
-          sku: String(item.sku || id),
-          price: Number(item.price || 0),
-          regularPrice: Number(item.regularPrice || item.price || 0),
-          onSale: Boolean(item.onSale),
-          category: String(item.category || 'Accessories'),
-          categorySlug: String(item.categorySlug || 'accessories'),
-          categories: [String(item.category || 'Accessories')],
-          shortDescription: String(item.shortDescription || ''),
-          description: String(item.description || ''),
-          specifications: Array.isArray(item.specifications) ? item.specifications : [],
-          images: Array.isArray(item.images) ? item.images : [],
-          inStock: item.inStock !== false,
-          stockQuantity: Number(item.stockQuantity ?? 10),
-          featured: Boolean(item.featured),
-          bestSeller: Boolean(item.bestSeller),
-          latestArrival: Boolean(item.latestArrival),
-        });
-      }
-      await batch.commit();
-      setBulkJson('');
-      await reloadCatalog();
-      showToast(`Imported ${Math.min(50, parsed.length)} products.`);
-    } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Invalid JSON import payload');
     }
   };
 
@@ -436,17 +347,6 @@ export function AdminDashboard() {
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            disabled={syncingCatalog}
-            onClick={handleSyncMigratedProductsToFirestore}
-            className="px-4 py-2 bg-[#0F172A] text-white text-xs font-semibold rounded-lg hover:bg-[#004A99] disabled:opacity-50"
-          >
-            {syncingCatalog ? 'Syncing...' : 'Migrate 111 Products + 176 Images to R2'}
-          </button>
-          {syncingCatalog && catalogMigrationProgress && (
-            <p className="w-full text-xs text-[#004A99] font-medium" role="status">{catalogMigrationProgress}</p>
-          )}
           <button
             type="button"
             onClick={handleDownloadBackup}
@@ -814,23 +714,6 @@ export function AdminDashboard() {
             </div>
           </div>
 
-          <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-3">
-            <h3 className="font-display text-base font-bold text-slate-900">Bulk Product Import (JSON)</h3>
-            <textarea
-              rows={3}
-              value={bulkJson}
-              onChange={(e) => setBulkJson(e.target.value)}
-              placeholder='[{"name":"Haier HTF-250","price":495000,"category":"Inverter Deep Freezer","stockQuantity":10}]'
-              className="w-full px-3 py-2 text-xs font-mono border border-slate-200 rounded-lg"
-            />
-            <button
-              type="button"
-              onClick={handleBulkImport}
-              className="px-4 py-2 bg-[#0F172A] text-white text-xs font-semibold rounded-lg"
-            >
-              Run Bulk Import
-            </button>
-          </div>
         </div>
       )}
 

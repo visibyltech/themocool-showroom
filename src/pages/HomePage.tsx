@@ -98,7 +98,15 @@ function HorizontalProductRow({
 export function HomePage({ navigate }: HomePageProps) {
   const { products, categories, settings } = useStore();
   const [slideIdx, setSlideIdx] = useState(0);
-  const banners = settings.banners;
+  const banners = [{
+    id: 'thermocool-ac-hero',
+    title: 'Genuine Thermocool Air Conditioners',
+    subtitle: 'Explore authentic Thermocool split and inverter air conditioners, built for reliable cooling and Nigerian power conditions.',
+    ctaLabel: 'Shop Thermocool AC',
+    targetCategory: 'air-conditioner',
+    imageUrl: '/migrated/products/16513_1.5-hp-inverter-_E2_82_A6197025.00.jpeg',
+    badgeText: 'Official Thermocool Appliance Range',
+  }];
 
   useEffect(() => {
     if (banners.length <= 1) return;
@@ -231,7 +239,7 @@ export function HomePage({ navigate }: HomePageProps) {
             <ShieldCheck className="w-5 h-5 text-[#004A99] shrink-0" />
             <div>
               <p className="text-xs sm:text-sm font-semibold text-slate-900">Official Warranty</p>
-              <p className="text-[11px] sm:text-xs text-slate-500">100% genuine Haier Thermocool</p>
+              <p className="text-[11px] sm:text-xs text-slate-500">100% genuine Thermocool products</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -258,7 +266,7 @@ export function HomePage({ navigate }: HomePageProps) {
         </div>
       </section>
 
-      {/* Shop by Category */}
+      {/* Shop Thermocool Categories */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 pt-12 pb-6">
         <div className="flex items-end justify-between mb-6">
           <div>
@@ -274,7 +282,7 @@ export function HomePage({ navigate }: HomePageProps) {
             onClick={() => navigate({ page: 'shop' })}
             className="text-xs sm:text-sm font-semibold text-slate-900 hover:text-[#004A99] flex items-center gap-1"
           >
-            <span>All categories</span>
+            <span>All Thermocool categories</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>

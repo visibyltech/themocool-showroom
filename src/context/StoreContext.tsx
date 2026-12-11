@@ -43,9 +43,52 @@ const StoreContext = createContext<StoreContextValue | null>(null);
 const CART_STORAGE_KEY = 'tsa_cart_v1';
 const WISHLIST_STORAGE_KEY = 'tsa_wishlist_v1';
 
+// The showroom storefront is intentionally limited to genuine Thermocool core appliance ranges.
+const SHOWROOM_CATEGORY_META = [
+  { slug: 'air-conditioner', name: 'Thermocool AC' },
+  { slug: 'gas-cooker', name: 'Gas Cookers' },
+  { slug: 'refrigerator', name: 'Refrigerators' },
+  { slug: 'inverter-deep-freezer', name: 'Freezers' },
+  { slug: 'tv-video', name: 'Televisions' },
+] as const;
+const SHOWROOM_CATEGORY_SLUGS = SHOWROOM_CATEGORY_META.map((category) => category.slug);
+
+function normalizeShowroomProduct(product: Product): Product | null {
+  const name = product.name.toLowerCase();
+  let slug = product.categorySlug;
+  if (/air conditioner|\bac\b|\d\s?hp\b|split air|standing air/.test(name)) slug = 'air-conditioner';
+  else if (/gas cooker|gas burner|table gas|\bhob\b|standing cooker/.test(name)) slug = 'gas-cooker';
+  else if (/television|\btv\b/.test(name)) slug = 'tv-video';
+  else if (/refrigerator|\bfridge\b/.test(name)) slug = 'refrigerator';
+  else if (/freezer|deep freeze/.test(name)) slug = 'inverter-deep-freezer';
+  if (!SHOWROOM_CATEGORY_SLUGS.includes(slug as (typeof SHOWROOM_CATEGORY_SLUGS)[number])) return null;
+  const category = SHOWROOM_CATEGORY_META.find((item) => item.slug === slug)!;
+  return { ...product, category: category.name, categorySlug: category.slug, categories: [category.name] };
+}
+
+function filterShowroomProducts(items: Product[]): Product[] {
+  const unique = new Map<string, Product>();
+  for (const item of items) {
+    const normalized = normalizeShowroomProduct(item);
+    if (normalized) unique.set(normalized.id, normalized);
+  }
+  return Array.from(unique.values());
+}
+
+function getShowroomCategories(items: Product[]) {
+  return SHOWROOM_CATEGORY_META.map((category, index) => ({
+    id: 900 + index,
+    name: category.name,
+    slug: category.slug,
+    count: items.filter((product) => product.categorySlug === category.slug).length,
+    description: '',
+  }));
+}
+
+
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const { user, authReady } = useAuth();
-  const [products, setProducts] = useState<Product[]>(MIGRATED_PRODUCTS);
+  const [products, setProducts] = useState<Product[]>(() => filterShowroomProducts(MIGRATED_PRODUCTS));
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
   const [gatewayConfig, setGatewayConfig] = useState<PaymentGatewayConfig>({
     paystackConfigured: false,
@@ -102,9 +145,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           const data = d.data() as Product;
           dbMap.set(d.id, { ...data, id: d.id });
         }
-        setProducts(Array.from(dbMap.values()));
+        setProducts(filterShowroomProducts(Array.from(dbMap.values())));
       } else {
-        setProducts(MIGRATED_PRODUCTS);
+        setProducts(filterShowroomProducts(MIGRATED_PRODUCTS));
       }
     } catch {
       // Keep migrated catalog active if offline
@@ -228,7 +271,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     <StoreContext.Provider
       value={{
         products,
-        categories: MIGRATED_CATEGORIES,
+        categories: getShowroomCategories(products),
         settings,
         gatewayConfig,
         cart,

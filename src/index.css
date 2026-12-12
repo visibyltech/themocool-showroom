@@ -29,3 +29,28 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+
+/* Keep every page section fitted to the actual device viewport. */
+html, body, #root {
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  margin: 0;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  overflow-x: hidden;
+}
+
+#root, #root > div, main, header, footer {
+  max-width: 100%;
+}
+
+img, video, iframe {
+  max-width: 100%;
+}

@@ -106,7 +106,7 @@ export function HomePage({ navigate }: HomePageProps) {
     .map((product) => ({
       id: product.id,
       title: product.name,
-      subtitle: product.shortDescription || product.description || 'Explore genuine Thermocool appliances at the showroom.',
+      subtitle: '',
       ctaLabel: 'Shop Product',
       targetCategory: product.categorySlug,
       imageUrl: product.images[0],
@@ -116,7 +116,7 @@ export function HomePage({ navigate }: HomePageProps) {
   const slides = banners.length > 0 ? banners : [{
     id: 'thermocool-ac-hero',
     title: 'Genuine Thermocool Appliances',
-    subtitle: 'Explore authentic Thermocool appliances at the showroom.',
+    subtitle: '',
     ctaLabel: 'Shop Appliances',
     targetCategory: 'all',
     imageUrl: '/migrated/products/16513_1.5-hp-inverter-_E2_82_A6197025.00.jpeg',
@@ -153,7 +153,7 @@ export function HomePage({ navigate }: HomePageProps) {
     <main>
       {/* Full-Width Promotional Slideshow */}
       <section className="relative bg-[#0F172A] overflow-hidden">
-        <div className="relative h-[400px] sm:h-[460px] lg:h-[500px] w-full">
+        <div className="relative h-[250px] sm:h-[340px] lg:h-[400px] w-full">
           {activeBanner && (
             <>
               <img
@@ -164,14 +164,14 @@ export function HomePage({ navigate }: HomePageProps) {
               />
               <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-950/60 to-slate-950/20" />
 
-              <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 h-full flex items-start sm:items-center py-6 sm:py-0">
-                <div className="max-w-xl space-y-3">
+              <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 h-full flex items-center py-4 sm:py-0">
+                <div className="w-full max-w-xl space-y-2">
                   {activeBanner.badgeText && (
                     <p className="text-xs font-semibold uppercase tracking-widest text-sky-400">
                       {activeBanner.badgeText}
                     </p>
                   )}
-                  <h1 className="font-display text-3xl sm:text-5xl font-bold text-white leading-[1.1] tracking-tight text-balance">
+                  <h1 className="font-display text-2xl sm:text-4xl font-bold text-white leading-[1.12] line-clamp-3 tracking-tight text-balance">
                     {activeBanner.title}
                   </h1>
                   <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-lg">
@@ -181,7 +181,7 @@ export function HomePage({ navigate }: HomePageProps) {
                     <span className="rounded-full border border-white/35 bg-white/10 px-3 py-1.5 text-white">Save to Buy</span>
                     <span className="rounded-full border border-white/35 bg-white/10 px-3 py-1.5 text-white">Buy Now, Pay Later</span>
                   </div>
-                  <div className="flex flex-nowrap items-center gap-2 pt-1 w-full max-w-[440px]">
+                  <div className="flex flex-nowrap items-center gap-2 pt-1 w-full max-w-[220px]">
                     <button
                       type="button"
                       onClick={() =>
@@ -195,7 +195,7 @@ export function HomePage({ navigate }: HomePageProps) {
                       }
                       className="flex-1 min-w-0 justify-center px-3 sm:px-6 py-3 bg-[#004A99] text-white text-xs sm:text-sm font-semibold rounded-xl hover:bg-[#003875] transition-colors inline-flex items-center gap-1.5 whitespace-nowrap"
                     >
-                      <span>{activeBanner.ctaLabel}</span>
+                      <span>Shop Now</span>
                       <ArrowRight className="w-4 h-4" />
                     </button>
                     <button

@@ -113,7 +113,7 @@ export function HomePage({ navigate }: HomePageProps) {
       badgeText: product.category || 'Thermocool Appliances',
     }));
 
-  const slides = slides.length > 0 ? banners : [{
+  const slides = banners.length > 0 ? banners : [{
     id: 'thermocool-ac-hero',
     title: 'Genuine Thermocool Appliances',
     subtitle: 'Explore authentic Thermocool appliances at the showroom.',
@@ -131,7 +131,7 @@ export function HomePage({ navigate }: HomePageProps) {
     return () => clearInterval(id);
   }, [slides.length]);
 
-  const activeBanner = slides[slideIdx] || banners[0];
+  const activeBanner = slides[slideIdx] || slides[0];
 
   const featuredProducts =
     settings.featuredProductIds.length > 0

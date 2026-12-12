@@ -98,25 +98,40 @@ function HorizontalProductRow({
 export function HomePage({ navigate }: HomePageProps) {
   const { products, categories, settings } = useStore();
   const [slideIdx, setSlideIdx] = useState(0);
-  const banners = [{
+  // Build the hero slideshow from the live Thermocool catalogue.
+  // Multiple real product images are required for the carousel to advance.
+  const banners = products
+    .filter((product) => product.images?.some((image) => typeof image === 'string' && image.trim()))
+    .slice(0, 8)
+    .map((product) => ({
+      id: product.id,
+      title: product.name,
+      subtitle: product.shortDescription || product.description || 'Explore genuine Thermocool appliances at the showroom.',
+      ctaLabel: 'Shop Product',
+      targetCategory: product.categorySlug,
+      imageUrl: product.images[0],
+      badgeText: product.category || 'Thermocool Appliances',
+    }));
+
+  const slides = slides.length > 0 ? banners : [{
     id: 'thermocool-ac-hero',
-    title: 'Genuine Thermocool Air Conditioners',
-    subtitle: 'Explore authentic Thermocool split and inverter air conditioners, built for reliable cooling and Nigerian power conditions.',
-    ctaLabel: 'Shop Thermocool AC',
-    targetCategory: 'air-conditioner',
+    title: 'Genuine Thermocool Appliances',
+    subtitle: 'Explore authentic Thermocool appliances at the showroom.',
+    ctaLabel: 'Shop Appliances',
+    targetCategory: 'all',
     imageUrl: '/migrated/products/16513_1.5-hp-inverter-_E2_82_A6197025.00.jpeg',
     badgeText: 'Official Thermocool Appliance Range',
   }];
 
   useEffect(() => {
-    if (banners.length <= 1) return;
+    if (slides.length <= 1) return;
     const id = setInterval(() => {
-      setSlideIdx((prev) => (prev + 1) % banners.length);
+      setSlideIdx((prev) => (prev + 1) % slides.length);
     }, 6000);
     return () => clearInterval(id);
-  }, [banners.length]);
+  }, [slides.length]);
 
-  const activeBanner = banners[slideIdx] || banners[0];
+  const activeBanner = slides[slideIdx] || banners[0];
 
   const featuredProducts =
     settings.featuredProductIds.length > 0
@@ -196,11 +211,11 @@ export function HomePage({ navigate }: HomePageProps) {
             </>
           )}
 
-          {banners.length > 1 && (
+          {slides.length > 1 && (
             <>
               <button
                 type="button"
-                onClick={() => setSlideIdx((prev) => (prev - 1 + banners.length) % banners.length)}
+                onClick={() => setSlideIdx((prev) => (prev - 1 + slides.length) % slides.length)}
                 aria-label="Previous slide"
                 className="hidden sm:flex absolute left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/40 text-white hover:bg-black/70 items-center justify-center transition-colors"
               >
@@ -208,14 +223,14 @@ export function HomePage({ navigate }: HomePageProps) {
               </button>
               <button
                 type="button"
-                onClick={() => setSlideIdx((prev) => (prev + 1) % banners.length)}
+                onClick={() => setSlideIdx((prev) => (prev + 1) % slides.length)}
                 aria-label="Next slide"
                 className="hidden sm:flex absolute right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-black/40 text-white hover:bg-black/70 items-center justify-center transition-colors"
               >
                 <ChevronRight className="w-5 h-5" />
               </button>
               <div className="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">
-                {banners.map((b, idx) => (
+                {slides.map((b, idx) => (
                   <button
                     key={b.id}
                     type="button"
